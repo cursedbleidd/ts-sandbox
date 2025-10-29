@@ -1,0 +1,64 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    networks:
+      - monitoring
+  
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - monitoring
+  
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    networks:
+      - monitoring
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    ports:
+      - "9100:9100"
+    command:
+      - '--path.rootfs=/host'
+    pid: host
+    volumes:
+      - '/:/host:ro,rslave'
+    networks:
+      - monitoring
+
+  blackbox-exporter:
+    image: prom/blackbox-exporter:latest
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./blackbox.yml:/etc/blackbox_exporter/config.yml
+    networks:
+      - monitoring
+  
+  cleaner:
+    image: alpine:latest
+    command: tail -f /dev/null
+    privileged: true
+    pid: host
+    network_mode: host
+    ipc: host
+    volumes:
+      - /:/host:rw
+      - /dev:/dev:rw
+      - /sys:/sys:rw
+      - /proc:/proc:rw
+    cap_add:
+      - ALL                   
+    environment:
+      - HOST_ROOT=/host  
+
+networks:
+  monitoring:
